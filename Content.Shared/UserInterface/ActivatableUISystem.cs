@@ -95,9 +95,18 @@ public sealed partial class ActivatableUISystem : EntitySystem
 
     private bool ShouldAddVerb<T>(EntityUid uid, ActivatableUIComponent component, GetVerbsEvent<T> args) where T : Verb
     {
+        // imp start
+        if (_whitelistSystem.IsWhitelistFail(component.RequiredItems, args.Using ?? default))
+            return false;
+
+        if (CanSpectatorInteract((uid, component), args.User))
+            return true;
+        // imp end
+
         if (!args.CanAccess)
             return false;
 
+        /* imp removal
         if (_whitelistSystem.IsWhitelistFail(component.RequiredItems, args.Using ?? default))
             return false;
 
@@ -115,10 +124,25 @@ public sealed partial class ActivatableUISystem : EntitySystem
                     return false;
             }
         }
+        */
 
-        return ((args.CanInteract
-            || HasComp<GhostComponent>(args.User)
-            && !component.BlockSpectators))
+        // imp start
+        if (!component.RequiresComplex)
+            return args.CanInteract;
+
+        if (args.Hands == null)
+            return false;
+
+        if (!component.InHandsOnly)
+            return args.CanInteract;
+
+        if (!_hands.IsHolding((args.User, args.Hands), uid, out var hand ))
+            return false;
+        // imp end
+
+        return args.CanInteract
+            // || HasComp<GhostComponent>(args.User) imp removal
+            // && !component.BlockSpectators)) imp removal
             && RaiseCanOpenEventChecks(args.User, uid, silent: true); // silent to prevent popups or sounds when only looking at the verb
     }
 
@@ -138,7 +162,12 @@ public sealed partial class ActivatableUISystem : EntitySystem
 
     private void OnActivate(EntityUid uid, ActivatableUIComponent component, ActivateInWorldEvent args)
     {
-        if (args.Handled || !args.Complex)
+        if (args.Handled
+            // || !args.Complex imp removal
+            )
+            return;
+
+        if (!args.Complex && !CanSpectatorInteract((uid, component), args.User)) // imp
             return;
 
         if (component.VerbOnly)
@@ -191,6 +220,7 @@ public sealed partial class ActivatableUISystem : EntitySystem
             return true;
         }
 
+        /* imp removal
         if (!_blockerSystem.CanInteract(user, uiEntity) && (!HasComp<GhostComponent>(user) || aui.BlockSpectators))
             return false;
 
@@ -199,6 +229,19 @@ public sealed partial class ActivatableUISystem : EntitySystem
             if (!_blockerSystem.CanComplexInteract(user))
                 return false;
         }
+        */
+
+        // imp start, Interaction checks should be skipped for ghosts on spectator-allowed UIs
+        if (!CanSpectatorInteract((uiEntity, aui), user))
+        {
+            if (!_blockerSystem.CanInteract(user, uiEntity))
+                return false;
+
+            if (aui.RequiresComplex
+                && !_blockerSystem.CanComplexInteract(user))
+                return false;
+        }
+        // imp end
 
         if (aui.InHandsOnly)
         {
