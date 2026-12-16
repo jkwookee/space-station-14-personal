@@ -80,6 +80,7 @@
   - type: Tag
     tags: # BAD: Intentional removal of inherited tag
     - AllowGhostShownByEvent
+    - NoConsoleSound # imp
   - type: UserInterface # imp - add mass scanner console. might need to remove this if it becomes a performance issue.
     interfaces:
       enum.RadarConsoleUiKey.Key:

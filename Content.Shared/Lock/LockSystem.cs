@@ -17,6 +17,8 @@ using JetBrains.Annotations;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Serialization;
 using Robust.Shared.Utility;
+using Content.Shared.Tag; // imp
+using Robust.Shared.Prototypes; // imp
 
 namespace Content.Shared.Lock;
 
@@ -33,8 +35,10 @@ public sealed class LockSystem : EntitySystem
     [Dependency] private readonly SharedPopupSystem _sharedPopupSystem = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
     [Dependency] private readonly SharedUserInterfaceSystem _ui = default!;
+    [Dependency] private readonly TagSystem _tag = default!; // imp
 
     private readonly LocId _defaultDenyReason = "lock-comp-has-user-access-fail";
+    private static readonly ProtoId<TagPrototype> NoConsoleSoundTag = "NoConsoleSound"; // imp
 
     /// <inheritdoc />
     public override void Initialize()
@@ -527,7 +531,8 @@ public sealed class LockSystem : EntitySystem
             _sharedPopupSystem.PopupClient(Loc.GetString(component.Popup), uid, args.User);
         }
 
-        _audio.PlayPredicted(component.AccessDeniedSound, uid, args.User);
+        if (!_tag.HasTag(args.User, NoConsoleSoundTag)) // imp, added tag check before playing audio
+            _audio.PlayPredicted(component.AccessDeniedSound, uid, args.User);
     }
 
     private void LockToggled(EntityUid uid, UIRequiresLockComponent component, LockToggledEvent args)

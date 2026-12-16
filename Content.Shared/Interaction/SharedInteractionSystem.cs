@@ -74,6 +74,7 @@ namespace Content.Shared.Interaction
         [Dependency] private readonly SharedPlayerRateLimitManager _rateLimit = default!;
         [Dependency] private readonly TagSystem _tagSystem = default!;
         [Dependency] private readonly UseDelaySystem _useDelay = default!;
+        [Dependency] private readonly ActivatableUISystem _activatableUI = default!; // imp
 
         private EntityQuery<IgnoreUIRangeComponent> _ignoreUiRangeQuery;
         private EntityQuery<FixturesComponent> _fixtureQuery;
@@ -170,11 +171,19 @@ namespace Content.Shared.Interaction
                 // We permit ghosts to open uis unless explicitly blocked
                 if (ev.Message is not OpenBoundInterfaceMessage
                     || !HasComp<GhostComponent>(ev.Actor)
+                    /* imp removal
                     || aUiComp?.BlockSpectators == true)
+                    */
+                    || aUiComp != null // imp
+                    && !_activatableUI.CanSpectatorInteract((ev.Target, aUiComp), ev.Actor)) // imp
                 {
                     ev.Cancel();
+                    /* imp removal
                     return;
+                    */
                 }
+
+                return; // imp
             }
 
             var range = _ui.GetUiRange(ev.Target, ev.UiKey);
