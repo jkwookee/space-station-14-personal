@@ -96,9 +96,6 @@ public sealed partial class ActivatableUISystem : EntitySystem
     private bool ShouldAddVerb<T>(EntityUid uid, ActivatableUIComponent component, GetVerbsEvent<T> args) where T : Verb
     {
         // imp start
-        if (_whitelistSystem.IsWhitelistFail(component.RequiredItems, args.Using ?? default))
-            return false;
-
         if (CanSpectatorInteract((uid, component), args.User))
             return true;
         // imp end
@@ -106,30 +103,23 @@ public sealed partial class ActivatableUISystem : EntitySystem
         if (!args.CanAccess)
             return false;
 
-        if (!component.RequiresComplex) // imp
-            return args.CanInteract;
-
-        /* imp removal
         if (_whitelistSystem.IsWhitelistFail(component.RequiredItems, args.Using ?? default))
             return false;
 
         if (component.RequiresComplex)
         {
-        */
+            if (args.Hands == null)
+                return false;
 
-        // imp start, move all to individual checks
-        if (args.Hands == null)
-            return false;
+            if (component.InHandsOnly)
+            {
+                if (!_hands.IsHolding((args.User, args.Hands), uid, out var hand))
+                    return false;
 
-        if (!component.InHandsOnly)
-            return args.CanInteract;
-
-        if (!_hands.IsHolding((args.User, args.Hands), uid, out var hand))
-            return false;
-
-        if (component.RequireActiveHand && args.Hands.ActiveHandId != hand)
-            return false;
-        // imp end
+                if (component.RequireActiveHand && args.Hands.ActiveHandId != hand)
+                    return false;
+            }
+        }
 
         return args.CanInteract
             /* imp removal
@@ -155,14 +145,7 @@ public sealed partial class ActivatableUISystem : EntitySystem
 
     private void OnActivate(EntityUid uid, ActivatableUIComponent component, ActivateInWorldEvent args)
     {
-        if (args.Handled
-            /* imp removal
-            || !args.Complex
-            */
-            )
-            return;
-
-        if (!args.Complex && !CanSpectatorInteract((uid, component), args.User)) // imp
+        if (args.Handled || !args.Complex)
             return;
 
         if (component.VerbOnly)

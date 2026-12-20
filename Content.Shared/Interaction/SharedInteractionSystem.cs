@@ -444,7 +444,10 @@ namespace Content.Shared.Interaction
             }
 
             if (checkCanInteract && !_actionBlockerSystem.CanInteract(user, target))
+            {
+                _activatableUI.TrySpectatorInteract(user, target); // imp
                 return;
+            }
 
             // Check if interacted entity is in the same container, the direct child, or direct parent of the user.
             // Also checks if the item is accessible via some storage UI (e.g., open backpack)
@@ -1179,7 +1182,7 @@ namespace Content.Shared.Interaction
                 return false;
 
             if (checkCanInteract && !_actionBlockerSystem.CanInteract(user, used))
-                return false;
+                return _activatableUI.TrySpectatorInteract(user, used); // imp, changed from false
 
             if (checkAccess && !InRangeUnobstructed(user, used))
                 return false;
